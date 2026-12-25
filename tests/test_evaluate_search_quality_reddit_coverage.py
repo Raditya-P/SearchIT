@@ -138,7 +138,7 @@ def _run_main(tmp_path, topics, reports, *, baseline="WORKTREE"):
 
     with (
         mock.patch.object(sys, "argv", argv),
-        mock.patch.object(evaluator, "run_searchit-research", side_effect=fake_run),
+        mock.patch.object(evaluator, "run_searchit_research", side_effect=fake_run),
         mock.patch.object(evaluator, "make_title_judge", return_value=_in_process_judge),
         contextlib.redirect_stdout(io.StringIO()),
         contextlib.redirect_stderr(io.StringIO()),
@@ -194,7 +194,7 @@ def test_engine_failure_is_recorded_and_exits_nonzero(tmp_path):
             "--topics-file", str(topics_file), "--output-dir", str(tmp_path / "out")]
     with (
         mock.patch.object(sys, "argv", argv),
-        mock.patch.object(evaluator, "run_searchit-research", side_effect=RuntimeError("engine exit 1")),
+        mock.patch.object(evaluator, "run_searchit_research", side_effect=RuntimeError("engine exit 1")),
         mock.patch.object(evaluator, "make_title_judge", return_value=_in_process_judge),
         contextlib.redirect_stdout(io.StringIO()),
         contextlib.redirect_stderr(io.StringIO()),
@@ -211,7 +211,7 @@ def test_mode_defaults_to_the_coverage_fixture(tmp_path):
     seen = []
     with (
         mock.patch.object(sys, "argv", argv),
-        mock.patch.object(evaluator, "run_searchit-research", side_effect=lambda _d, topic, **_k: seen.append(topic) or _report([])),
+        mock.patch.object(evaluator, "run_searchit_research", side_effect=lambda _d, topic, **_k: seen.append(topic) or _report([])),
         mock.patch.object(evaluator, "make_title_judge", return_value=_in_process_judge),
         contextlib.redirect_stdout(io.StringIO()),
         contextlib.redirect_stderr(io.StringIO()),
