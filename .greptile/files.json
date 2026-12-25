@@ -1,0 +1,17 @@
+{
+  "files": [
+    {
+      "path": "CONCEPTS.md",
+      "scope": [
+        "skills/searchit-research/scripts/**",
+        "rust/crates/**"
+      ]
+    },
+    {
+      "path": "docs/solutions/logic-errors/fusion-source-item-dedupe-by-stream-local-id-drops-enrichment.md",
+      "scope": [
+        "skills/searchit-research/scripts/lib/*fusion*"
+      ]
+    }
+  ]
+}

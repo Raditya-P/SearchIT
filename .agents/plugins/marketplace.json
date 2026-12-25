@@ -1,0 +1,20 @@
+{
+  "name": "searchit",
+  "interface": {
+    "displayName": "SearchIT"
+  },
+  "plugins": [
+    {
+      "name": "searchit",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Raditya-P/SearchIT.git"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Research"
+    }
+  ]
+}

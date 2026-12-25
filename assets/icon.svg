@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="SearchIT Research">
+  <rect width="512" height="512" rx="112" fill="#141011"/>
+  <circle cx="226" cy="226" r="124" fill="#ffffff"/>
+  <clipPath id="lens"><circle cx="226" cy="226" r="124"/></clipPath>
+  <path clip-path="url(#lens)" d="M94 210 C140 178 186 180 228 206 C270 232 316 232 360 204 L360 94 L94 94 Z" fill="#ce1126"/>
+  <circle cx="226" cy="226" r="124" fill="none" stroke="#ce1126" stroke-width="24"/>
+  <line x1="318" y1="318" x2="424" y2="424" stroke="#ffffff" stroke-width="48" stroke-linecap="round"/>
+</svg>

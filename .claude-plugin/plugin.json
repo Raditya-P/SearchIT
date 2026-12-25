@@ -1,0 +1,34 @@
+{
+  "name": "searchit",
+  "version": "5.1.2",
+  "description": "Research any topic across Reddit, X, YouTube, Hacker News, Polymarket, GitHub and more, scored by real engagement, plus nine OSINT skills for authorized external recon.",
+  "author": {
+    "name": "Raditya Pratama",
+    "url": "https://github.com/Raditya-P"
+  },
+  "homepage": "https://github.com/Raditya-P/SearchIT",
+  "repository": "https://github.com/Raditya-P/SearchIT",
+  "license": "MIT AND CC-BY-4.0",
+  "keywords": [
+    "competitor research",
+    "research",
+    "reddit",
+    "twitter",
+    "youtube",
+    "tiktok",
+    "instagram",
+    "trends",
+    "prompts",
+    "polymarket",
+    "github",
+    "perplexity",
+    "threads",
+    "pinterest",
+    "hacker-news",
+    "osint",
+    "recon",
+    "attack-surface",
+    "bug-bounty"
+  ],
+  "hooks": "./.claude-plugin/hooks.json"
+}

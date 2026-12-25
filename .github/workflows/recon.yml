@@ -1,0 +1,72 @@
+name: Recon
+
+# Checks for the nine recon skills: doc counts, the client-identifier leak guard,
+# the findings rules engine, the domain-argument guard, shell and Markdown lint.
+# Deterministic and network-free. The leak guard covers the whole repository.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  checks:
+    name: Recon checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify doc counts
+        run: python3 scripts/recon/check_doc_counts.py
+
+      - name: Self-test the identifier scanner
+        run: python3 scripts/recon/test_scan_identifiers.py
+
+      - name: Scan the repository for client identifiers
+        run: python3 scripts/recon/scan_identifiers.py
+
+      - name: Evaluate the findings rules engine
+        run: python3 tests/recon/test_findings_gen.py
+
+      - name: Check the domain-argument guard
+        run: bash skills/osint-autopilot/scripts/test_domain_guard.sh
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Smoke-test skill frontmatter and helpers
+        run: uv run --python 3.12 bash .claude/skills/run-searchit-recon/smoke.sh --no-net
+
+  lint:
+    name: Recon lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Shell lint
+        run: |
+          shellcheck --severity=warning \
+            scripts/recon/*.sh \
+            skills/osint-autopilot/scripts/*.sh \
+            .claude/skills/run-searchit-recon/smoke.sh \
+            .githooks/pre-commit
+
+      - name: Markdown lint
+        run: |
+          npx --yes markdownlint-cli2@0.18.1 \
+            "docs/recon/**/*.md" "skills/*/SKILL.md" "skills/*/README.md" \
+            "#skills/searchit-research"

@@ -1,0 +1,1 @@
+The research skill and the nine recon skills now ship from one repository as one plugin, `searchit`. The research command is still `/searchit-research`; its README moved to `docs/research/`, and the recon docs are in `docs/recon/`.

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 480" width="1440" height="480" role="img" aria-label="SearchIT: Mencari Informasi Menggunakan AI">
+  <defs>
+    <radialGradient id="glow" cx="1180" cy="60" r="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3a1015"/>
+      <stop offset="0.55" stop-color="#241013"/>
+      <stop offset="1" stop-color="#141011"/>
+    </radialGradient>
+    <linearGradient id="sweep" x1="1200" y1="215" x2="1330" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ce1126" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ce1126" stop-opacity="0.06"/>
+    </linearGradient>
+    <clipPath id="lens"><circle cx="226" cy="226" r="124"/></clipPath>
+    <clipPath id="frame"><rect width="1440" height="480"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1440" height="480" fill="#141011"/>
+    <rect width="1440" height="480" fill="url(#glow)"/>
+
+    <!-- radar -->
+    <g fill="none" stroke="#ce1126" stroke-width="3">
+      <circle cx="1200" cy="215" r="70" stroke-opacity="0.38"/>
+      <circle cx="1200" cy="215" r="135" stroke-opacity="0.28"/>
+      <circle cx="1200" cy="215" r="205" stroke-opacity="0.2"/>
+      <circle cx="1200" cy="215" r="280" stroke-opacity="0.13"/>
+    </g>
+    <path d="M1200 215 L1240 -62 A280 280 0 0 1 1398 17 Z" fill="url(#sweep)"/>
+    <g fill="#ce1126">
+      <circle cx="1200" cy="215" r="10"/>
+      <circle cx="1295" cy="119" r="7" fill-opacity="0.9"/>
+      <circle cx="1083" cy="148" r="6" fill-opacity="0.7"/>
+      <circle cx="1332" cy="372" r="6" fill-opacity="0.6"/>
+    </g>
+
+    <rect width="16" height="480" fill="#ce1126"/>
+
+    <!-- icon: same shapes as assets/icon.svg, in red on a white tile -->
+    <g transform="translate(86 133) scale(0.41796875)">
+      <rect width="512" height="512" rx="112" fill="#ffffff"/>
+      <path clip-path="url(#lens)" d="M94 210 C140 178 186 180 228 206 C270 232 316 232 360 204 L360 94 L94 94 Z" fill="#ce1126"/>
+      <circle cx="226" cy="226" r="124" fill="none" stroke="#ce1126" stroke-width="24"/>
+      <line x1="334" y1="334" x2="420" y2="420" stroke="#ce1126" stroke-width="48" stroke-linecap="round"/>
+    </g>
+
+    <text x="354" y="238" font-family="'Open Sans','Noto Sans','Segoe UI',sans-serif" font-size="112" font-weight="700" fill="#ffffff" letter-spacing="-1">SearchIT</text>
+    <rect x="358" y="268" width="64" height="8" rx="4" fill="#ce1126"/>
+    <text x="356" y="324" font-family="'Segoe UI','Noto Sans','Open Sans',sans-serif" font-size="32" fill="#f5f0f0">Mencari Informasi Menggunakan AI</text>
+    <text x="356" y="362" font-family="'Segoe UI','Noto Sans','Open Sans',sans-serif" font-size="21" fill="#a89d9e">Riset topik  ·  Jejak publik perusahaan  ·  Recon berizin</text>
+
+    <text x="1406" y="454" text-anchor="end" font-family="'Segoe UI','Noto Sans','Open Sans',sans-serif" font-size="18" font-weight="600" fill="#a89d9e">SearchIT · github.com/Raditya-P</text>
+  </g>
+</svg>
