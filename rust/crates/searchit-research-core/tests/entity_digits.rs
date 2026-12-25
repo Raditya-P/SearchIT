@@ -1,6 +1,8 @@
 //! Digit anchors follow Python's `str.isdigit()`, not `char::is_numeric`.
 
-use searchit_research_core::cluster::{ClusterCandidate, ClusterPlan, WindowState, cluster_candidates};
+use searchit_research_core::cluster::{
+    ClusterCandidate, ClusterPlan, WindowState, cluster_candidates,
+};
 use searchit_research_core::entity::{extract_text_entities, has_anchor_signal};
 
 #[test]

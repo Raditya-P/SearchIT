@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use searchit_research_core::cjk;
-use searchit_research_core::cluster::{ClusterCandidate, ClusterPlan, WindowState, cluster_candidates};
+use searchit_research_core::cluster::{
+    ClusterCandidate, ClusterPlan, WindowState, cluster_candidates,
+};
 use searchit_research_core::dedupe::{
     self, DedupeEntry, DedupeMode, dedupe_kept_indices, hybrid_similarity, jaccard_similarity,
     ngrams, normalize_text, token_jaccard,
@@ -968,8 +970,9 @@ fn markdown_badge_with_unknown_version_keeps_topic_and_date() {
 
 #[test]
 fn markdown_badge_without_topic_or_window_matches_python() {
-    let synced =
-        finished_brief_meta("🌐 searchit-research v3.32.0 · synced 2026-11-09\n\n# Rust\n\nBody.\n");
+    let synced = finished_brief_meta(
+        "🌐 searchit-research v3.32.0 · synced 2026-11-09\n\n# Rust\n\nBody.\n",
+    );
     assert_eq!(
         synced.topic, "Rust",
         "synced badge has no topic; heading wins"

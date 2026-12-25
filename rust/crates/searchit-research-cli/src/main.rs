@@ -4,7 +4,9 @@ use std::env;
 use std::io::{self, BufRead, BufWriter, IsTerminal as _, Write};
 
 use anyhow::{Context, Result};
-use searchit_research_core::cluster::{ClusterCandidate, ClusterOutput, ClusterPlan, cluster_candidates};
+use searchit_research_core::cluster::{
+    ClusterCandidate, ClusterOutput, ClusterPlan, cluster_candidates,
+};
 use searchit_research_core::dedupe::{DedupeEntry, dedupe_kept_indices, hybrid_similarity};
 use searchit_research_core::entity::{entity_overlap, extract_text_entities};
 use searchit_research_core::markdown::{
@@ -13,7 +15,9 @@ use searchit_research_core::markdown::{
     scan_markdown_files_batch,
 };
 use searchit_research_core::relevance::{PreparedQuery, token_overlap_relevance};
-use searchit_research_core::signals::{AnnotatedSignal, FreshnessMode, SignalItem, annotate_stream};
+use searchit_research_core::signals::{
+    AnnotatedSignal, FreshnessMode, SignalItem, annotate_stream,
+};
 use serde::{Deserialize, Serialize};
 
 const PROTOCOL_VERSION: u32 = 1;
