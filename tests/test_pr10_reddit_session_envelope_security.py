@@ -704,7 +704,7 @@ class TestEnvelopeReadSecurity:
             home / ".AWS" / "credentials",
             home / ".AWS" / "nonexistent",
             home / ".Config" / "SearchIT-Research" / "cache.json",
-            tmp_path / "Users" / "ALICE" / ".CONFIG" / "SEARCHIT_RESEARCH" / "missing.json",
+            tmp_path / "Users" / "ALICE" / ".CONFIG" / "SEARCHIT-RESEARCH" / "missing.json",
             case_link,
         ]
         with mock.patch.object(

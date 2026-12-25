@@ -37,11 +37,12 @@ jobs:
       - name: Evaluate the findings rules engine
         run: python3 tests/recon/test_findings_gen.py
 
-      - name: Check the domain-argument guard
-        run: bash skills/osint-autopilot/scripts/test_domain_guard.sh
-
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # build_xlsx.py imports openpyxl before it reads the domain argument.
+      - name: Check the domain-argument guard
+        run: uv run --no-project --python 3.12 --with openpyxl bash skills/osint-autopilot/scripts/test_domain_guard.sh
 
       - name: Smoke-test skill frontmatter and helpers
         run: uv run --python 3.12 bash .claude/skills/run-searchit-recon/smoke.sh --no-net

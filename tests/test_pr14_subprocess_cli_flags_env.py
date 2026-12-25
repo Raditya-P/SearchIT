@@ -694,7 +694,7 @@ def test_high216_run_searchit_research_uses_research_only_and_double_dash(tmp_pa
 
     completed = mock.Mock(returncode=0, stdout='{"ranked_candidates": []}', stderr="")
     with mock.patch.object(evaluator.subprocess, "run", return_value=completed) as run:
-        evaluator.run_searchit-research(
+        evaluator.run_searchit_research(
             tmp_path, topic, search="reddit", timeout_seconds=30, quick=True, mock=True, env={"PATH": "/bin"},
         )
 
@@ -713,7 +713,7 @@ def test_high216_run_searchit_research_omits_research_only_for_legacy_engine(tmp
 
     completed = mock.Mock(returncode=0, stdout='{"reddit": []}', stderr="")
     with mock.patch.object(evaluator.subprocess, "run", return_value=completed) as run:
-        evaluator.run_searchit-research(
+        evaluator.run_searchit_research(
             tmp_path, "--store", search="", timeout_seconds=30, quick=False, mock=False, env={"PATH": "/bin"},
         )
 
@@ -746,7 +746,7 @@ def test_high216_run_searchit_research_rejects_reserved_admin_topics_on_legacy_e
 
     with mock.patch.object(evaluator.subprocess, "run") as run:
         with pytest.raises(ValueError, match="without --research-only"):
-            evaluator.run_searchit-research(
+            evaluator.run_searchit_research(
                 tmp_path, reserved_topic, search="", timeout_seconds=30,
                 quick=False, mock=False, env={"PATH": "/bin"},
             )
