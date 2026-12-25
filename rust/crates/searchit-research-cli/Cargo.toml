@@ -1,0 +1,22 @@
+[package]
+name = "searchit-research-cli"
+description = "Standalone native accelerator binary for searchit-research."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "searchit-research-core"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+anyhow.workspace = true
+searchit-research-core = { path = "../searchit-research-core" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

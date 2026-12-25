@@ -1,0 +1,24 @@
+{
+  "name": "searchit",
+  "owner": {
+    "name": "Raditya Pratama",
+    "url": "https://github.com/Raditya-P"
+  },
+  "metadata": {
+    "description": "Marketplace hosting the SearchIT plugin: research and authorized recon skills."
+  },
+  "plugins": [
+    {
+      "name": "searchit",
+      "description": "Research any topic across Reddit, X, YouTube, Hacker News, Polymarket, GitHub and more, scored by real engagement, plus nine OSINT skills for authorized external recon.",
+      "version": "5.1.2",
+      "author": {
+        "name": "Raditya Pratama",
+        "url": "https://github.com/Raditya-P"
+      },
+      "source": "./",
+      "category": "productivity",
+      "homepage": "https://github.com/Raditya-P/SearchIT"
+    }
+  ]
+}

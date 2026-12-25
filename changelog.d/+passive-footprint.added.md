@@ -1,0 +1,1 @@
+Questions about a company's security posture, domains or vendor risk can now include a passive footprint: the email records its domain publishes, with a spoofability verdict and SPF lookup count, and the hostnames listed in certificate-transparency logs. The check contacts a public DNS resolver and crt.sh only, never the company's own systems.
