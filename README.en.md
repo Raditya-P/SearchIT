@@ -201,13 +201,8 @@ Bug reports, questions and pull requests are welcome through [GitHub Issues](htt
 
 ## License and Credits
 
-SearchIT is maintained by [Raditya Pratama](https://github.com/Raditya-P). It combines and modifies two open-source projects made by other people:
-
-| Part | Original project | Author | Original license |
-|---|---|---|---|
-| Research | [last30days-skill](https://github.com/mvanhorn/last30days-skill) | [Matt Van Horn](https://github.com/mvanhorn) | MIT |
-| Recon | [Claude-OSINT](https://github.com/elementalsouls/Claude-OSINT) | [Sachin Sharma](https://github.com/elementalsouls) | MIT for code, CC BY 4.0 for written content |
+SearchIT is maintained by [Raditya Pratama](https://github.com/Raditya-P). It combines and modifies two open-source projects made by other people. The original projects, their authors and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 The changes in SearchIT include renaming, editing, combining both projects into one plugin, and adding the Passive Footprint. SearchIT is not affiliated with either original project and does not speak for their authors.
 
-SearchIT is licensed under the [MIT License](LICENSE), except the written content of the recon skills, which is licensed under [CC BY 4.0](LICENSE-CONTENT). The research skill also includes `bird-search` by Peter Steinberger (MIT) for X search. Full attribution is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+SearchIT is licensed under the [MIT License](LICENSE), except the written content of the recon skills, which is licensed under [CC BY 4.0](LICENSE-CONTENT). The research skill also includes `bird-search` by Peter Steinberger (MIT) for X search.

@@ -203,13 +203,8 @@ Laporan bug, pertanyaan, dan pull request diterima lewat [GitHub Issues](https:/
 
 ## Lisensi dan Kredit
 
-SearchIT dikelola oleh [Raditya Pratama](https://github.com/Raditya-P). Proyek ini menggabungkan dan memodifikasi dua proyek open-source karya orang lain:
-
-| Bagian | Proyek asal | Pembuat | Lisensi asal |
-|---|---|---|---|
-| Riset | [last30days-skill](https://github.com/mvanhorn/last30days-skill) | [Matt Van Horn](https://github.com/mvanhorn) | MIT |
-| Recon | [Claude-OSINT](https://github.com/elementalsouls/Claude-OSINT) | [Sachin Sharma](https://github.com/elementalsouls) | MIT untuk kode, CC BY 4.0 untuk isi tertulis |
+SearchIT dikelola oleh [Raditya Pratama](https://github.com/Raditya-P). Proyek ini menggabungkan dan memodifikasi dua proyek open-source karya orang lain. Proyek asal, pembuat, dan lisensinya tercantum di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Perubahan di SearchIT meliputi penggantian nama, penyuntingan, penggabungan kedua proyek menjadi satu plugin, dan penambahan Passive Footprint. SearchIT tidak berafiliasi dengan kedua proyek asal dan tidak mewakili pembuatnya.
 
-SearchIT berlisensi [MIT](LICENSE), kecuali isi tertulis skill recon yang berlisensi [CC BY 4.0](LICENSE-CONTENT). Skill riset juga menyertakan `bird-search` karya Peter Steinberger (MIT) untuk pencarian X. Atribusi lengkap ada di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+SearchIT berlisensi [MIT](LICENSE), kecuali isi tertulis skill recon yang berlisensi [CC BY 4.0](LICENSE-CONTENT). Skill riset juga menyertakan `bird-search` karya Peter Steinberger (MIT) untuk pencarian X.
