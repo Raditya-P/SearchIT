@@ -71,7 +71,8 @@ static REPORT_TITLE_RE: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 static BADGE_LINE_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?m)^🌐\s*searchit-research\b[^\r\n]*$").expect("BADGE_LINE_RE is a valid literal regex")
+    Regex::new(r"(?m)^🌐\s*searchit-research\b[^\r\n]*$")
+        .expect("BADGE_LINE_RE is a valid literal regex")
 });
 
 static CORPUS_FOOTER_RE: LazyLock<Regex> = LazyLock::new(|| {

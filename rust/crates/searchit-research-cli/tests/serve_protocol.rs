@@ -30,7 +30,9 @@ fn run_with_stdin(args: &[&str], stdin: &str) -> Output {
         .expect("child stdin")
         .write_all(stdin.as_bytes())
         .expect("write requests to stdin");
-    child.wait_with_output().expect("wait for searchit-research-core")
+    child
+        .wait_with_output()
+        .expect("wait for searchit-research-core")
 }
 
 fn response_lines(output: &Output) -> Vec<Value> {
