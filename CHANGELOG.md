@@ -11,6 +11,20 @@ This project uses [towncrier](https://towncrier.readthedocs.io/). Upcoming notes
 
 <!-- towncrier release notes start -->
 
+## [5.2.0] - 2027-01-02
+
+### Added
+
+- Questions about a company's security posture, domains or vendor risk can now include a passive footprint: the email records its domain publishes, with a spoofability verdict and SPF lookup count, and the hostnames listed in certificate-transparency logs. The check contacts a public DNS resolver and crt.sh only, never the company's own systems.
+- When the free search engines refuse a network, the engine falls back to Parallel's free hosted search, with no key or account. It also finds Reddit threads from the last 30 days that way, with their text, and rejects old ones by their thread number. `SEARCHIT_RESEARCH_FREE_SEARCH=off` turns it off.
+- `SEARCHIT_RESEARCH_DNS=cloudflare` (or `google`) looks source addresses up over encrypted DNS, for networks where the internet provider redirects a source such as Polymarket to a block page. Off by default; entries in the computer's hosts file are respected.
+
+### Changed
+
+- The free web-search backends (`parallel-mcp` and `keyless`) keep up to 10 results per query on a normal run and 20 with `--deep`, instead of 5 at every depth.
+- The research skill and the nine recon skills now ship from one repository as one plugin, `searchit`. The research command is still `/searchit-research`; its README moved to `docs/research/`, and the recon docs are in `docs/recon/`.
+
+
 ## [5.1.2] - 2026-12-21
 
 ### Fixed

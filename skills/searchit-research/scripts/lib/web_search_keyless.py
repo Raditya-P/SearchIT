@@ -36,11 +36,14 @@ source-health layer can report it.
 from __future__ import annotations
 
 import html
+import http.client as http_client
 import ipaddress
 import re
 import threading
 import time
+import urllib.error
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from html.parser import HTMLParser
 from typing import Any, Callable, Mapping, Optional
 from urllib.parse import parse_qs, urlencode, urlparse, urlsplit, urlunsplit
@@ -110,6 +113,7 @@ _CHALLENGE_MARKERS = {
 }
 
 RUNGS = ("brave", "ddg", "startpage")
+_HOSTED_TIMEOUT = 20.0
 OK = "ok"
 EMPTY = "empty"
 ERROR = "error"
@@ -159,6 +163,17 @@ class RungHealth:
 
 
 RUNG_HEALTH = RungHealth()
+
+# The free hosted search that runs last, when the engines above it refuse this
+# network. Off for library callers and tests; the command line turns it on
+# unless SEARCHIT_RESEARCH_FREE_SEARCH says no.
+HOSTED_RUNG = "parallel"
+_hosted_enabled = False
+
+
+def enable_hosted_search(enabled: bool) -> None:
+    global _hosted_enabled
+    _hosted_enabled = bool(enabled)
 
 
 def rung_health() -> dict[str, str]:
@@ -423,10 +438,12 @@ def keyless_search(
     ladder = (("brave", _brave_rung),) if _is_reddit_query(query) else ()
     ladder += (("ddg", _ddg_rung), ("startpage", _startpage_rung))
     searxng_url = (config.get("SEARCHIT_RESEARCH_SEARXNG_URL") or "").strip()
+    hosted = ((HOSTED_RUNG, partial(_hosted_rung, date_range=date_range)),) if _hosted_enabled else ()
     if searxng_url:
         first = str(config.get("SEARCHIT_RESEARCH_SEARXNG_FIRST") or "").strip().lower()
         searxng = (("searxng", None),)
         ladder = searxng + ladder if first in ("1", "true", "yes", "on") else ladder + searxng
+    ladder += hosted
     bound: dict[str, Any] = {}
     if deadline_monotonic is not None:
         bound["deadline_monotonic"] = deadline_monotonic
@@ -764,6 +781,55 @@ def _startpage_rung(
     if text is None:
         return [], failed
     items = parse_startpage(text, count)
+    return items, OK if items else EMPTY
+
+
+def _hosted_rung(
+    query: str, count: int, freshness: Optional[str] = None,
+    deadline_monotonic: Optional[float] = None,
+    cancel: Optional[threading.Event] = None,
+    *, date_range: tuple[str, str],
+) -> tuple[list[dict], str]:
+    """Last rung: Parallel's free hosted search, which needs no key.
+
+    A ``site:`` query is address discovery: its callers date each page, so
+    undated rows stay. Never raises.
+    """
+    from . import parallel_mcp
+
+    options: dict[str, Any] = {}
+    start, end = (date_range[0] or "1970-01-01"), (date_range[1] or "2099-12-31")
+    if "site:" in query:
+        options["keep_undated"] = True
+        if _is_reddit_query(query) and date_range[0]:
+            topic = query.replace("site:reddit.com", "").strip()
+            options["objective"] = f"Reddit threads published from {start} through {end} where people discuss {topic}"
+            try:
+                months = dict.fromkeys(datetime.strptime(day, "%Y-%m-%d").strftime("%B %Y") for day in (end, start))
+                options["extra_queries"] = tuple(f"{query} {month}" for month in months)
+            except ValueError:
+                pass
+    if deadline_monotonic is not None:
+        options["deadline_monotonic"] = min(deadline_monotonic, time.monotonic() + _HOSTED_TIMEOUT)
+    else:
+        options["deadline_monotonic"] = time.monotonic() + _HOSTED_TIMEOUT
+    if cancel is not None:
+        options["cancel"] = cancel
+    try:
+        try:
+            items, _artifact = parallel_mcp.search(query, (start, end), None, count, **options)
+        except (TimeoutError, RuntimeError, http_client.HTTPException):
+            # One more try for a dropped session, inside the same time limit.
+            items, _artifact = parallel_mcp.search(query, (start, end), None, count, **options)
+    except urllib.error.HTTPError as error:
+        error.close()
+        return [], THROTTLED if error.code == 429 else BLOCKED if error.code in (401, 403) else ERROR
+    except http.HTTPError as error:
+        return [], THROTTLED if error.status_code == 429 else ERROR
+    except (OSError, RuntimeError, ValueError, http_client.HTTPException):
+        return [], ERROR
+    for item in items:
+        item["why_relevant"] = "Free hosted web search"
     return items, OK if items else EMPTY
 
 

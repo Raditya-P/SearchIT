@@ -66,6 +66,8 @@ SearchIT adalah plugin open-source untuk Claude Code yang berisi 10 skill untuk 
 | Perplexity | `PERPLEXITY_API_KEY` atau `OPENROUTER_API_KEY`, lalu diaktifkan | Berbayar |
 | dev.to, V2EX, Juejin, Bilibili, Douyin, Weibo, Zhihu, DripStack, Trendshift | Diaktifkan lewat `INCLUDE_SOURCES` | Gratis |
 
+Kalau provider internet Anda memblokir sebuah sumber, misalnya Polymarket di Indonesia, atur `SEARCHIT_RESEARCH_DNS=cloudflare`. Lihat [panduannya](CONFIGURATION.md#when-your-internet-provider-blocks-a-source).
+
 Beberapa sumber punya pilihan lain. Daftar lengkap beserta pengaturannya ada di [CONFIGURATION.md](CONFIGURATION.md#source-requirements).
 
 </details>
@@ -129,7 +131,7 @@ cp -r SearchIT/skills/* ~/.claude/skills/
 Saat pertama kali dijalankan, skill riset menawarkan setup otomatis atau manual, dan Anda juga bisa melewatinya. Kalau dilewati, riset tetap berjalan dengan sumber yang tidak memerlukan key. Secara default, laporan disimpan di `~/Documents/SearchIT-Research` (bisa diubah lewat `SEARCHIT_RESEARCH_MEMORY_DIR`), dan API key di `~/.config/searchit-research/.env`.
 
 > [!IMPORTANT]
-> Topik riset Anda dikirim ke setiap sumber yang aktif, dan beberapa sumber memakai API key berbayar. Cookie browser hanya dibaca setelah Anda menyetujuinya, dan nilainya tidak disimpan. Jika ada API key Gemini, OpenAI, xAI, atau OpenRouter di komputer Anda, topik dan cuplikan hasil juga dikirim ke salah satu provider itu untuk pemeringkatan. Rinciannya ada di [SECURITY.md](SECURITY.md#what-the-skill-touches).
+> Topik riset Anda dikirim ke setiap sumber yang aktif, dan beberapa sumber memakai API key berbayar. Cookie browser hanya dibaca setelah Anda menyetujuinya, dan nilainya tidak disimpan. Jika ada API key Gemini, OpenAI, xAI, atau OpenRouter di komputer Anda, topik dan cuplikan hasil juga dikirim ke salah satu provider itu untuk pemeringkatan. Saat mesin pencari gratis menolak jaringan Anda, kata pencarian dikirim ke layanan gratis Parallel, dan ini bisa dimatikan. Rinciannya ada di [SECURITY.md](SECURITY.md#what-the-skill-touches).
 
 ## Contoh Pemakaian
 

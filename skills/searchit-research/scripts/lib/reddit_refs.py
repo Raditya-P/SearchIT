@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
+from datetime import date as _Date
 from urllib.parse import urlsplit
 
 # Where a thread's score came from, best first. A score Reddit itself served
@@ -67,6 +68,7 @@ class ThreadRef:
     matched_comment: MatchedComment | None = None
     title: str = ""
     date: str | None = None
+    excerpt: str = ""
     matched_comment_verified: bool = False
 
 
@@ -79,6 +81,39 @@ def _canonical_url(post_id: str, subreddit: str) -> str:
 def _bare_id(text: str) -> str | None:
     candidate = text.strip().lower().removeprefix("t3_")
     return candidate if _ID.match(candidate) else None
+
+
+# Reddit numbers posts in the order they are made, so an id gives its day to
+# within a few days. Public threads with a known date; later ids continue at the
+# rate of the last stretch.
+_ID_DAYS = (
+    ("zsfcdh", "2022-12-22"), ("18n2uja", "2023-12-20"), ("1hb6kyk", "2024-12-10"), ("1o4kdhs", "2025-10-12"),
+    ("1qn5kjv", "2026-01-26"), ("1s3plzu", "2026-03-26"), ("1t4ip7q", "2026-05-05"), ("1u9fgo1", "2026-06-18"),
+    ("1vfd4ol", "2026-08-04"), ("1w4c63y", "2026-09-01"), ("1x1isaz", "2026-10-09"), ("1yarvxc", "2026-12-02"),
+    ("1yy76o1", "2026-12-31"),
+)
+_ID_POINTS = tuple((int(post_id, 36), _Date.fromisoformat(day).toordinal()) for post_id, day in _ID_DAYS)
+
+
+def approximate_day(post_id: Any) -> tuple[_Date, int] | None:
+    """``(day, margin in days)`` for a post id, or ``None`` for an unusable one.
+
+    The margin grows with the distance from the last known thread. An id older
+    than the first one gets that first day, which is as old as it can be read.
+    """
+    bare = normalize_post_id(post_id)
+    if bare is None:
+        return None
+    number = int(bare, 36)
+    if number <= _ID_POINTS[0][0]:
+        return _Date.fromordinal(_ID_POINTS[0][1]), 4
+    after = next((i for i, (known, _day) in enumerate(_ID_POINTS) if number <= known), len(_ID_POINTS) - 1)
+    (low, low_day), (high, high_day) = _ID_POINTS[after - 1], _ID_POINTS[after]
+    ordinal = round(low_day + (number - low) * (high_day - low_day) / (high - low))
+    try:
+        return _Date.fromordinal(ordinal), 4 + max(0, ordinal - _ID_POINTS[-1][1]) // 10
+    except (OverflowError, ValueError):
+        return None
 
 
 def normalize_subreddit(value: Any, *, allow_all: bool = False) -> str | None:

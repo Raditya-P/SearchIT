@@ -720,13 +720,14 @@ The search-source preference ladder, strict best-to-floor:
 1. **Host web search** - whatever web-search capability the agent session already has: built-in search, a deferred web-search tool that must be loaded first, or an installed connector such as Brave, Firecrawl, Exa, Serper, or another provider. Best results; used automatically on hosts that have it. A failed lookup for one specific tool name is not fatal when another web-search capability is available. Signalled to the engine via `SEARCHIT_RESEARCH_NATIVE_SEARCH=1` (the skill sets this for you when your agent session has web search) so the engine does not run a worse search underneath it.
 2. **Paid engine backend** - one of `BRAVE_API_KEY`, `EXA_API_KEY`, `SERPER_API_KEY`, `PARALLEL_API_KEY`, auto-detected in that order. Override per-run with `--web-backend=<name>`. Brave stays the default for generic last-30-days grounding when both Brave and Exa keys are set.
 3. **Explicit hosted MCP** - `--web-backend=parallel-mcp` opts this run into the anonymous `https://search.parallel.ai/mcp` server. Search objectives and queries reach Parallel; the option is never auto-selected. The free path needs no key, while an existing `PARALLEL_API_KEY` is sent as optional Bearer authentication for higher limits.
-4. **Keyless engine floor** - zero-key web search through DuckDuckGo, then Startpage if DuckDuckGo yields no results, then an optional SearXNG instance if both return nothing. Auto-selected only when the agent session has **no** host web search **and** no paid key is set, so headless/cron and hosts without a search tool still get general-web coverage. Force it explicitly with `--web-backend=keyless`.
+4. **Keyless engine floor** - zero-key web search through DuckDuckGo, then Startpage if DuckDuckGo yields no results, then an optional SearXNG instance if both return nothing, then Parallel's free hosted search when every step before it failed or found nothing. Auto-selected only when the agent session has **no** host web search **and** no paid key is set, so headless/cron and hosts without a search tool still get general-web coverage. Force it explicitly with `--web-backend=keyless`.
 
 Relevant env vars:
 
 | Var | Effect |
 | --- | --- |
 | `SEARCHIT_RESEARCH_NATIVE_SEARCH=1` | Tells the engine your agent session has host-side web search; suppresses automatic selection of the keyless floor. Set automatically by the skill when web search is available. Leave unset when the agent has no web-search tool so the floor runs. |
+| `SEARCHIT_RESEARCH_FREE_SEARCH=off` | Optional. Leaves out the last keyless step, Parallel's free hosted search (`search.parallel.ai`, no key). It is on by default and also finds Reddit, TikTok and Instagram links when the other engines refuse your network. Your search phrases reach Parallel only when that step runs. |
 | `SEARCHIT_RESEARCH_SEARXNG_URL=<base-url>` | Optional. A SearXNG instance used as the keyless-search fallback rung when both DuckDuckGo and Startpage return nothing. |
 | `SEARCHIT_RESEARCH_SEARXNG_FIRST=1` | With `SEARCHIT_RESEARCH_SEARXNG_URL`, try SearXNG first for keyless web search and Reddit discovery using the run configuration. Current searches can send a relative time hint. Historical searches omit it. Web grounding filters stale hits before counting results and accepts undated hits only for current searches, with low confidence. URL discovery checks dates separately. |
 | `SEARCHIT_RESEARCH_THREADS_BROWSER=off` | Optional. Turns off the keyless Threads browser search (Playwright). The browser lane counts as available only when Playwright's Chromium (`python -m playwright install chromium`), Google Chrome, or a system Chromium executable on PATH is available. With `THREADS_ACCESS_TOKEN` set, Threads still runs through the official API keyword search. |
@@ -737,7 +738,7 @@ Relevant env vars:
 
 **Exa entity lookups.** In `auto` mode, when `EXA_API_KEY` is set, two entity-shaped calls use Exa even if Brave (or another backend) won the general web ladder above: an official-site search in Exa's `company` index after Wikidata names no company (a person's, programming language's, or OS's own domain is kept; competitor discovery still uses keyword SERPs for those topics, but a product company named after its app keeps company peers), and competitor discovery through Exa's `company` category once the topic has resolved as a company. These Exa calls are skipped when a different web backend is pinned. Those calls omit `startPublishedDate` / `endPublishedDate` because Exa rejects date filters on `company` and `people` (https://exa.ai/docs/reference/search). Last-30-days news still uses the uncategorized dated path with highlights (https://exa.ai/docs/search/best-practices). Keyless and Brave-only runs are unchanged.
 
-Use keyless search for public research. By default it tries Brave for Reddit queries, then DuckDuckGo, Startpage, and your configured SearXNG instance until a search returns usable results. With `SEARCHIT_RESEARCH_SEARXNG_FIRST=1`, your instance receives the query first. An empty response or failure can still send your query to the public engines. Results may be cached snapshots. Automatic selection skips this floor when native search or a paid backend is available. An explicit `--web-backend=keyless` overrides that selection.
+Use keyless search for public research. By default it tries Brave for Reddit queries, then DuckDuckGo, Startpage, your configured SearXNG instance, and Parallel's free hosted search until a search returns usable results. With `SEARCHIT_RESEARCH_SEARXNG_FIRST=1`, your instance receives the query first. An empty response or failure can still send your query to the public engines. Results may be cached snapshots. Automatic selection skips this floor when native search or a paid backend is available. An explicit `--web-backend=keyless` overrides that selection.
 
 Visible quality difference between hosts with vs without native search or a configured backend. If your client setup produces thinner results than yours, this is usually why.
 
@@ -935,6 +936,24 @@ Every live run writes its JSON result to `~/.config/searchit-research/doctor-cac
 | `SEARCHIT_RESEARCH_NO_PATENT_DIGEST` | Truthy (`1`/`true`/`yes`/`on`): the run does not search a company's patent filings at all, so nothing is sent to USPTO and there is no `## Patent Digest` section or Patents footer line. For callers whose reader never sees the skill's instruction files: the MCP `research` tool sets it on every run. Process environment only. |
 | `SEARCHIT_RESEARCH_NO_REPORT_CHECKLIST` | Truthy (`1`/`true`/`yes`/`on`): `--emit=compact` stdout ends at the canonical boundary, without the `## Before you write the report` format checklist the command line otherwise prints after it. For the same callers: the MCP `research` tool sets it on every run. Process environment only. |
 | `SEARCHIT_RESEARCH_X_API_OPT_IN` | Truthy (`1`/`true`/`yes`/`on`): appends `xapi` to the tail of the default unpinned X backend chain as a paid fallback so an explicitly configured `X_BEARER_TOKEN` activates without overriding `SEARCHIT_RESEARCH_X_BACKEND` pins, and can spend X API credits when higher-priority routes (`AUTH_TOKEN`+`CT0`, `XAI_API_KEY`, `xurl`, `XQUIK_API_KEY`) are unavailable, fail, or return no results. Set by the MCP server when `X_BEARER_TOKEN` is supplied via MCP `user_config`. Process environment only. |
+
+### When your internet provider blocks a source
+
+Some providers answer a blocked name with the address of their own block page. The source then looks down, usually with a certificate error. In Indonesia this affects Polymarket and DuckDuckGo on some networks. Set `SEARCHIT_RESEARCH_DNS` in `~/.config/searchit-research/.env` to look addresses up over an encrypted connection instead:
+
+| Value | Effect |
+|---|---|
+| `system` (default) | Use the computer's own DNS. |
+| `cloudflare` | Ask Cloudflare (`1.1.1.1`) for the address of each source the engine contacts. |
+| `google` | Ask Google (`8.8.8.8`) instead. |
+
+The resolver you choose sees the host names, not your topic. Names in the computer's hosts file and names on a private network keep the system's answer, and certificates are checked as usual. Check that using it is allowed where you are.
+
+It changes address lookups inside the engine only. It does not help when:
+
+- a site refuses automated searches or asks for a captcha (Brave, DuckDuckGo and Startpage do this, more often on shared mobile addresses). The engine then falls back to Parallel's free hosted search by itself. To use it first, set `SEARCHIT_RESEARCH_WEB_BACKEND=parallel-mcp`.
+- Reddit answers `403: Blocked`, which it does to searches that are not logged in, in any country. The engine then finds threads through web search, with their text but without scores. For scores and full comments, see [Logged-in Reddit session](#logged-in-reddit-session) or set `SCRAPECREATORS_API_KEY`.
+- the source runs in another program, such as `yt-dlp` or the X client, which look addresses up themselves.
 
 Set `SEARCHIT_RESEARCH_WEB_BACKEND` to persist a web backend, or use `--web-backend=<name>` to override it for one run (see [Web search backend priority](#web-search-backend-priority)).
 

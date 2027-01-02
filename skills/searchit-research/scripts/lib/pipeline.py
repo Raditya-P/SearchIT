@@ -8066,7 +8066,7 @@ def _retrieve_stream_impl(
         return _mock_stream_results(source, subquery)
     if source == "grounding":
         return grounding.web_search(
-            subquery.search_query, date_range, config, backend=web_backend,
+            subquery.search_query, date_range, {**config, "_web_depth": depth}, backend=web_backend,
             include_news=freshness_mode == "strict_recent",
         )
     if source == "jobs":

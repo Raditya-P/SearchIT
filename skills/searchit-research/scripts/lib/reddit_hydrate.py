@@ -34,6 +34,7 @@ from __future__ import annotations
 import sys
 import time
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from . import env, reddit_arctic, reddit_shreddit
@@ -44,6 +45,7 @@ from .reddit_refs import (
     PENDING_SECONDS,
     UNKNOWN,
     ThreadRef,
+    approximate_day,
     canonical_thread,
     score_rank,
     union_comments,
@@ -104,7 +106,7 @@ def _merge_refs(refs: Iterable[ThreadRef]) -> dict[str, ThreadRef]:
             by_id[ref.post_id] = ThreadRef(
                 post_id=ref.post_id, url=ref.url, subreddit=ref.subreddit,
                 provenance=set(ref.provenance), matched_comment=ref.matched_comment,
-                title=ref.title, date=ref.date,
+                title=ref.title, date=ref.date, excerpt=ref.excerpt,
                 matched_comment_verified=ref.matched_comment_verified,
             )
             continue
@@ -112,6 +114,7 @@ def _merge_refs(refs: Iterable[ThreadRef]) -> dict[str, ThreadRef]:
         current.subreddit = current.subreddit or ref.subreddit
         current.title = current.title or ref.title
         current.date = current.date or ref.date
+        current.excerpt = current.excerpt or ref.excerpt
         if current.matched_comment is None and ref.matched_comment is not None:
             current.matched_comment = ref.matched_comment
             current.matched_comment_verified = ref.matched_comment_verified
@@ -144,7 +147,8 @@ def _from_search_result(ref: ThreadRef) -> dict:
         "subreddit": ref.subreddit,
         "created_utc": None,
         "author": "",
-        "selftext": "",
+        # What the search engine saw on the page: the post, its replies, or both.
+        "selftext": ref.excerpt,
         "date": ref.date,
         "engagement": {"score": None, "num_comments": None, "upvote_ratio": None},
         "relevance": 0.0,
@@ -228,14 +232,39 @@ def _day_in_window(day: Optional[str], from_date: Optional[str], to_date: Option
 def _in_window(item: dict, from_date: Optional[str], to_date: Optional[str]) -> bool:
     """A thread is in the window by its own date, or by the date of the
     comment a comment search matched in it (an older thread with a fresh
-    matched comment stays)."""
+    matched comment stays). A thread with no date is held to the day its id
+    stands for, within that estimate's margin."""
     day = item.get("date")
     if not day:
-        return True
+        estimate = approximate_day((item.get("metadata") or {}).get("post_id"))
+        if estimate is None:
+            return True
+        about, margin = estimate
+        return (
+            (not from_date or (about + timedelta(days=margin)).isoformat() >= from_date)
+            and (not to_date or (about - timedelta(days=margin)).isoformat() <= to_date)
+        )
     if _day_in_window(day, from_date, to_date):
         return True
     matched = item.get("matched_comment") or {}
     return _day_in_window(matched.get("date"), from_date, to_date)
+
+
+def _estimate_date(item: dict, from_date: Optional[str], to_date: Optional[str]) -> None:
+    """Give an undated thread the day its id stands for, marked low confidence
+    so the report shows it as uncertain."""
+    if item.get("date"):
+        return
+    estimate = approximate_day((item.get("metadata") or {}).get("post_id"))
+    if estimate is None:
+        return
+    day = estimate[0].isoformat()
+    # The window test already allowed for the margin; stay inside the window.
+    day = max(day, from_date) if from_date else day
+    day = min(day, to_date) if to_date else day
+    item["date"] = day
+    item["date_confidence"] = "low"
+    item["metadata"]["date_basis"] = "thread-id"
 
 
 def _discussion(item: dict) -> float:
@@ -363,6 +392,10 @@ def merge_post(existing: dict, incoming: dict) -> None:
             existing.get("top_comments") or [], incoming["top_comments"],
         )[:COMMENTS_PER_THREAD]
         existing["comments_source"] = "+".join(sorted(sources)) or LIVE
+    if existing.get("date_confidence") == "low" and incoming.get("date") and incoming.get("date_confidence") != "low":
+        existing["date"] = incoming["date"]
+        existing.pop("date_confidence")
+        existing.setdefault("metadata", {}).pop("date_basis", None)
     for key in ("title", "date", "selftext", "author", "matched_comment"):
         if not existing.get(key) and incoming.get(key):
             existing[key] = incoming[key]
@@ -498,6 +531,8 @@ def hydrate(
         for pid, ref in by_id.items()
     ]
     items = [item for item in items if _in_window(item, from_date, to_date)]
+    for item in items:
+        _estimate_date(item, from_date, to_date)
 
     filled = failed = throttled = 0
     if comments and items and not skipped and arctic_state not in ("down", "throttled"):

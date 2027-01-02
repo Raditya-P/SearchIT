@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from functools import partial
 from typing import Any, Callable, Iterable, Mapping, Optional
+from urllib.parse import unquote
 
 from . import env, health, http, web_search_keyless
 from .reddit_refs import ThreadRef, canonical_thread
@@ -41,6 +42,16 @@ RESULTS_PER_QUERY = 20
 # Startpage show "<title> : r/<sub>" with an optional " - Reddit".
 _TITLE_PREFIX = re.compile(r"^r/[A-Za-z0-9_]+ on Reddit:\s*", re.IGNORECASE)
 _TITLE_SUFFIX = re.compile(r"(?:\s*:\s*r/[A-Za-z0-9_]+)?(?:\s+-\s+Reddit)?\s*$", re.IGNORECASE)
+
+# A search service that read the page before Reddit's script ran reports the
+# site's own title. The thread's title is then in the text or the address.
+_SITE_TITLE = re.compile(r"^(?:reddit\s*-\s*)?(?:the heart of the internet|dive into anything)?$", re.IGNORECASE)
+_PAGE_HEADER = re.compile(
+    r"^\s*(?:Go to \w{2,30}\s+)?r/\w{2,30}\s*\u2022[^\n]{0,40}?\bago\b\s*(?:u/[\w\\-]{2,40}[^\n]{0,120})?\n+",
+)
+_HEADING = re.compile(r"^#\s+([^\n]{3,300})$", re.MULTILINE)
+_SHARE_TITLE = re.compile(r"^[*\s]*r/\w{2,30} - ([^\n]{3,300}?)(?=\s+r/\w{2,30} - |\n|$)")
+_SLUG = re.compile(r"/comments/[0-9a-z]+/([^/?#]{3,200})", re.IGNORECASE)
 
 SearchFn = Callable[..., tuple[list[dict], dict]]
 
@@ -245,6 +256,27 @@ def _clean_title(title: str) -> str:
     return _TITLE_SUFFIX.sub("", _TITLE_PREFIX.sub("", (title or "").strip())).strip()
 
 
+def _title_and_text(url: str, title: str, text: str) -> tuple[str, str]:
+    """The thread's title and its text without Reddit's page header.
+
+    ``title`` wins unless it is the site's own. Then the page's heading, its
+    share line, the line under its header, or the address stands in, in that
+    order; an empty title is left for the topic bar to drop.
+    """
+    header = _PAGE_HEADER.match(text)
+    body = text[header.end():] if header else text
+    title = _clean_title(title)
+    if not _SITE_TITLE.match(title):
+        return title, body.strip()
+    found = _HEADING.search(body) or _SHARE_TITLE.match(body)
+    if found:
+        return _clean_title(found.group(1)), body.strip()
+    if header and body.strip():
+        return _clean_title(body.strip().split("\n", 1)[0][:300]), body.strip()
+    slug = _SLUG.search(url)
+    return (unquote(slug.group(1)).replace("_", " ").strip() if slug else ""), body.strip()
+
+
 def _ask(
     generation: int, topic_key: str, query: str, search: SearchFn, date_range: tuple[str, str],
     freshness: Optional[str], config: Optional[Mapping[str, Any]] = None,
@@ -361,7 +393,9 @@ def web_refs(
             if ref.post_id in by_id:
                 continue
             ref.provenance.add("web")
-            ref.title = _clean_title(str(item.get("title") or ""))
+            ref.title, ref.excerpt = _title_and_text(
+                str(item.get("url") or ""), str(item.get("title") or ""), str(item.get("snippet") or ""),
+            )
             ref.date = item.get("date") or None
             by_id[ref.post_id] = ref
         query_rungs = dict(artifact.get("keyless_rungs") or {})

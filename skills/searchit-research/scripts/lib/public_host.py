@@ -12,10 +12,15 @@ redirect is refused before it is followed.
 from __future__ import annotations
 
 import functools
+import http.client
 import ipaddress
+import json
+import os
 import socket
-from typing import Callable
-from urllib.parse import urlparse
+import threading
+from pathlib import Path
+from typing import Any, Callable
+from urllib.parse import urlencode, urlparse
 
 
 def _host_of(url: str) -> str:
@@ -200,3 +205,156 @@ def redirect_guard(url: str, *, resolves: Callable[[str], bool] | None = None) -
     an address on the same site that is not on a private network."""
     host = _host_of(url)
     return lambda target: public_url(target, host, resolves=resolves)
+
+
+# --- Encrypted DNS (opt-in) --------------------------------------------------
+#
+# Some internet providers answer a name with the address of their own block
+# page. TLS then fails, and the source looks down. With
+# ``SEARCHIT_RESEARCH_DNS`` set, the engine asks the chosen public resolver over
+# HTTPS instead. Only the address lookup changes: the TLS certificate is still
+# checked against the real host name, so a wrong answer cannot pose as a source.
+
+# Addressed by IP, so the provider's resolver is not needed to reach them. Both
+# operators publish certificates that are valid for these addresses.
+_DNS_ENDPOINTS = {
+    "cloudflare": ("1.1.1.1", "/dns-query"),
+    "google": ("8.8.8.8", "/resolve"),
+}
+DNS_VALUES = ("system", *_DNS_ENDPOINTS)
+_DNS_TIMEOUT = 5.0
+_DNS_MAX_BYTES = 64 * 1024
+_DNS_TYPES = {socket.AF_INET: ("A", 1), socket.AF_INET6: ("AAAA", 28)}
+_system_getaddrinfo: Callable[..., list[tuple]] | None = None
+
+
+def dns_choice(raw: Any) -> str:
+    """The configured resolver name, or ``ValueError`` for an unknown one."""
+    value = str(raw or "system").strip().lower()
+    if value not in DNS_VALUES:
+        raise ValueError(f"Invalid SEARCHIT_RESEARCH_DNS: {raw!r}; expected one of {', '.join(DNS_VALUES)}")
+    return value
+
+
+def _hosts_file_names() -> frozenset[str]:
+    """Names the computer's own hosts file decides. Those entries are a choice
+    made on this computer, so encrypted DNS never overrides them."""
+    if os.name == "nt":
+        path = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+    else:
+        path = Path("/etc/hosts")
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return frozenset()
+    names: set[str] = set()
+    for line in text.splitlines():
+        names.update(name.rstrip(".").lower() for name in line.split("#", 1)[0].split()[1:])
+    return frozenset(names)
+
+
+def _query_encrypted_dns(provider: str, name: str, family: int) -> tuple[str, ...]:
+    """Public addresses of ``name`` from ``provider``; empty on any failure."""
+    address, path = _DNS_ENDPOINTS[provider]
+    label, code = _DNS_TYPES[family]
+    connection = http.client.HTTPSConnection(address, timeout=_DNS_TIMEOUT)
+    try:
+        connection.request(
+            "GET", f"{path}?{urlencode({'name': name, 'type': label})}", headers={"Accept": "application/dns-json"},
+        )
+        response = connection.getresponse()
+        body = response.read(_DNS_MAX_BYTES + 1)
+        if response.status != 200 or len(body) > _DNS_MAX_BYTES:
+            return ()
+        rows = json.loads(body).get("Answer") or []
+        found = []
+        for row in rows:
+            if row.get("type") != code:
+                continue
+            ip = ipaddress.ip_address(row.get("data"))
+            if _is_public_ip(ip):
+                found.append(str(ip))
+        return tuple(dict.fromkeys(found))
+    except (OSError, http.client.HTTPException, ValueError, AttributeError, TypeError):
+        return ()
+    finally:
+        connection.close()
+
+
+def _only_private(answers: list[tuple]) -> bool:
+    try:
+        return not any(_is_public_ip(ipaddress.ip_address(item[4][0].split("%", 1)[0])) for item in answers)
+    except ValueError:
+        return True
+
+
+def use_encrypted_dns(provider: str, *, log: Callable[[str], None] | None = None) -> Callable[[], None]:
+    """Resolve public names through ``provider`` for the rest of this process.
+
+    Left to the system resolver: IP addresses, names without a dot, names in
+    the hosts file, and names it places on a private network. Any failure also
+    keeps the system's answer. Child programs such as ``yt-dlp`` do their own
+    lookups and are not affected. Returns a function that undoes the change.
+    """
+    global _system_getaddrinfo
+    if provider not in _DNS_ENDPOINTS:
+        raise ValueError(f"unknown encrypted DNS provider: {provider!r}")
+    if _system_getaddrinfo is not None:
+        return lambda: None
+    system = socket.getaddrinfo
+    hosts_file = _hosts_file_names()
+    cache: dict[tuple[str, int], tuple[str, ...]] = {}
+    lock = threading.Lock()
+
+    def lookup(name: str, family: int) -> tuple[str, ...]:
+        key = (name, family)
+        with lock:
+            if key in cache:
+                return cache[key]
+        found = _query_encrypted_dns(provider, name, family)
+        with lock:
+            if found:
+                cache[key] = found
+        return found
+
+    def getaddrinfo(host: Any, port: Any, family: int = 0, type: int = 0, proto: int = 0, flags: int = 0) -> list[tuple]:
+        name = host.decode("ascii", "replace") if isinstance(host, bytes) else host
+        name = name.rstrip(".").lower() if isinstance(name, str) else ""
+        if (
+            "." not in name or not name.isascii() or name in hosts_file
+            or name.endswith((".local", ".localhost", ".internal", ".lan"))
+            or _parse_ip_literal(name) is not None
+        ):
+            return system(host, port, family, type, proto, flags)
+        error: OSError | None = None
+        try:
+            answers = system(host, port, family, type, proto, flags)
+        except socket.gaierror as exc:
+            answers, error = [], exc
+        if answers and _only_private(answers):
+            return answers
+        found: tuple[str, ...] = ()
+        for wanted in ((family,) if family in _DNS_TYPES else (socket.AF_INET, socket.AF_INET6)):
+            found = lookup(name, wanted)
+            if found:
+                break
+        if found:
+            resolved: list[tuple] = []
+            for address in found:
+                resolved += system(address, port, family, type, proto, flags & ~socket.AI_CANONNAME)
+            if resolved:
+                return resolved
+        if error is not None:
+            raise error
+        return answers
+
+    def restore() -> None:
+        global _system_getaddrinfo
+        socket.getaddrinfo = system
+        _system_getaddrinfo = None
+
+    _system_getaddrinfo = system
+    socket.getaddrinfo = getaddrinfo
+    if log is not None:
+        log(f"Looking up addresses through {provider} (SEARCHIT_RESEARCH_DNS), not your provider's DNS")
+    return restore

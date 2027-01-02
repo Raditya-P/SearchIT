@@ -1,4 +1,4 @@
-"""Opt-in Parallel Search MCP adapter using stdlib Streamable HTTP."""
+"""Parallel Search MCP adapter using stdlib Streamable HTTP. Free, no key needed."""
 
 from __future__ import annotations
 
@@ -29,6 +29,8 @@ _CLEANUP_TIMEOUT = 3.0
 _READ_CHUNK_BYTES = 65_536
 _DEADLINE_JITTER_SECONDS = 0.05
 
+# Excerpts carry the page's own link targets; only the words are wanted.
+_MARKDOWN_LINK_RE = re.compile(r"\[([^\[\]\n]{1,200})\]\(https?://[^()\s]{1,600}\)")
 _BEARER_TOKEN_RE = re.compile(r"\b(Bearer\s+)\S+", re.IGNORECASE)
 
 # Threads the shared search deadline/cancel/timeout budget into _request without
@@ -586,10 +588,17 @@ def search(
     api_key: str | None = None,
     count: int = 5,
     *,
+    objective: str | None = None,
+    extra_queries: tuple[str, ...] = (),
+    keep_undated: bool = False,
     deadline_monotonic: float | None = None,
     cancel: threading.Event | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Discover and invoke hosted ``web_search`` after explicit dispatcher opt-in."""
+    """Discover and invoke hosted ``web_search``.
+
+    ``keep_undated`` is for callers that only want addresses and date each page
+    themselves; without it a row must carry a date inside ``date_range``.
+    """
     default_deadline = time.monotonic() + _DEFAULT_SEARCH_TIMEOUT
     effective_deadline = (
         min(deadline_monotonic, default_deadline)
@@ -655,7 +664,7 @@ def search(
                 raise RuntimeError("Parallel MCP did not advertise web_search")
             seen_cursors.add(cursor)
             params = {"cursor": cursor}
-        objective = f"Find useful public web evidence about {query} from {date_range[0]} through {date_range[1]}."
+        objective = objective or f"Find useful public web evidence about {query} from {date_range[0]} through {date_range[1]}."
         called, _ = _issue(
             {
                 "jsonrpc": "2.0",
@@ -663,7 +672,7 @@ def search(
                 "method": "tools/call",
                 "params": {
                     "name": "web_search",
-                    "arguments": {"objective": objective, "search_queries": [query]},
+                    "arguments": {"objective": objective, "search_queries": [query, *extra_queries]},
                 },
             },
             session_id,
@@ -703,7 +712,7 @@ def search(
         if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
             continue
         pub_date = dates.provider_publication_day(row.get("publish_date"))
-        if not pub_date or not date_range[0] <= pub_date <= date_range[1]:
+        if not (date_range[0] <= pub_date <= date_range[1] if pub_date else keep_undated):
             continue
         excerpts = row.get("excerpts") or []
         if isinstance(excerpts, str):
@@ -714,7 +723,7 @@ def search(
             "title": row.get("title") or parsed_url.netloc,
             "url": url,
             "source_domain": parsed_url.netloc.strip().lower(),
-            "snippet": snippet[:500],
+            "snippet": _MARKDOWN_LINK_RE.sub(r"\1", snippet[:20_000])[:500],
             "date": pub_date,
             "relevance": 0.8,
             "why_relevant": "Parallel Search MCP result",

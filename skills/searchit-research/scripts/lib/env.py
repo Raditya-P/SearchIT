@@ -728,6 +728,8 @@ def get_config(policy: ConfigLoadPolicy | None = None) -> dict[str, Any]:
         ('SEARCHIT_RESEARCH_REDDIT_BACKEND', None),
         ('SEARCHIT_RESEARCH_YOUTUBE_BACKEND', None),
         ('SEARCHIT_RESEARCH_WEB_BACKEND', None),
+        ('SEARCHIT_RESEARCH_DNS', None),
+        ('SEARCHIT_RESEARCH_FREE_SEARCH', None),
         ('SEARCHIT_RESEARCH_JOBS_RESPECT_ROBOTS', None),
         ('SEARCHIT_RESEARCH_REDDIT_KEYLESS_RATE', None),
         ('SEARCHIT_RESEARCH_REDDIT_CURL_FALLBACK', None),

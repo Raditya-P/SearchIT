@@ -486,6 +486,11 @@ def configured_backend(config: dict) -> str | None:
     return None
 
 
+# Results kept per query from the backends that cost nothing per result. Keyed
+# backends keep their own count, since some of them bill for each result.
+FREE_RESULTS_PER_QUERY = {"quick": 5, "default": 10, "deep": 20}
+
+
 def web_search(
     query: str,
     date_range: tuple[str, str],
@@ -557,6 +562,8 @@ def _web_search_with(
         limits["deadline_monotonic"] = effective_deadline
     if effective_cancel is not None:
         limits["cancel"] = effective_cancel
+    depth = config.get("_web_depth")
+    free_count = {"count": FREE_RESULTS_PER_QUERY[depth]} if depth in FREE_RESULTS_PER_QUERY else {}
     if backend == "brave":
         key = config.get("BRAVE_API_KEY")
         if not key:
@@ -588,7 +595,7 @@ def _web_search_with(
             mcp_kwargs["cancel"] = effective_cancel
         items, artifact = parallel_mcp.search(
             query, date_range, proxy.real_key(config.get("PARALLEL_API_KEY")),
-            **mcp_kwargs,
+            **free_count, **mcp_kwargs,
         )
     elif backend == "keyless":
         keyless_kwargs: dict = {}
@@ -615,7 +622,7 @@ def _web_search_with(
         if effective_cancel is not None:
             keyless_kwargs["cancel"] = effective_cancel
         items, artifact = web_search_keyless.keyless_search(
-            query, date_range, config, **keyless_kwargs,
+            query, date_range, config, **free_count, **keyless_kwargs,
         )
     elif backend != "none":
         raise ValueError(f"Unsupported web backend: {backend!r}")

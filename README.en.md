@@ -66,6 +66,8 @@ SearchIT is an open-source plugin for Claude Code with 10 skills for research an
 | Perplexity | `PERPLEXITY_API_KEY` or `OPENROUTER_API_KEY`, then switched on | Paid |
 | dev.to, V2EX, Juejin, Bilibili, Douyin, Weibo, Zhihu, DripStack, Trendshift | Switched on with `INCLUDE_SOURCES` | Free |
 
+If your internet provider blocks a source, such as Polymarket in Indonesia, set `SEARCHIT_RESEARCH_DNS=cloudflare`. See [the guide](CONFIGURATION.md#when-your-internet-provider-blocks-a-source).
+
 Some sources have other options. The full list with settings is in [CONFIGURATION.md](CONFIGURATION.md#source-requirements).
 
 </details>
@@ -129,7 +131,7 @@ cp -r SearchIT/skills/* ~/.claude/skills/
 The first time you run it, the research skill offers automatic or manual setup, and you can also skip it. If you skip, research still runs with the sources that need no key. By default, reports are saved in `~/Documents/SearchIT-Research` (change this with `SEARCHIT_RESEARCH_MEMORY_DIR`), and API keys in `~/.config/searchit-research/.env`.
 
 > [!IMPORTANT]
-> Your research topic is sent to every active source, and some sources use paid API keys. Browser cookies are read only after you agree, and their values are not saved. If your computer has a Gemini, OpenAI, xAI or OpenRouter API key, the topic and excerpts of the results are also sent to one of those providers for ranking. The details are in [SECURITY.md](SECURITY.md#what-the-skill-touches).
+> Your research topic is sent to every active source, and some sources use paid API keys. Browser cookies are read only after you agree, and their values are not saved. If your computer has a Gemini, OpenAI, xAI or OpenRouter API key, the topic and excerpts of the results are also sent to one of those providers for ranking. When the free search engines refuse your network, your search phrases go to Parallel's free service, which you can turn off. The details are in [SECURITY.md](SECURITY.md#what-the-skill-touches).
 
 ## Usage Examples
 

@@ -60,7 +60,7 @@ if os.name == "nt":
 SCRIPT_DIR = Path(__file__).parent.resolve()
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from lib import company_resolve, competitors as competitors_mod, corpus, dates, discovery_handoff, env, fetch_memo, freshness, health, html_render, http, patents, permission_preflight, person, pipeline, proxy, reddit, reddit_arctic, reddit_discover, reddit_envelope, reddit_health, reddit_search, reddit_session, registers, render, report_checklist, schema, shortform_envelope, subproc, treg, ui, web_search_keyless, x_envelope, yahoo_finance
+from lib import company_resolve, competitors as competitors_mod, corpus, dates, discovery_handoff, env, fetch_memo, freshness, health, html_render, http, patents, permission_preflight, person, pipeline, proxy, public_host, reddit, reddit_arctic, reddit_discover, reddit_envelope, reddit_health, reddit_search, reddit_session, registers, render, report_checklist, schema, shortform_envelope, subproc, treg, ui, web_search_keyless, x_envelope, yahoo_finance
 from lib.private_files import preserve_report_access, replace_private_text, replace_staged_file
 
 atexit.register(subproc.cleanup_children)
@@ -5252,12 +5252,21 @@ def _main(
     web_backend_origin = "--web-backend" if args.web_backend is not None else env.WEB_BACKEND_PIN_VAR
     try:
         args.web_backend = env.web_backend(config, args.web_backend)
+        dns_provider = public_host.dns_choice(config.get("SEARCHIT_RESEARCH_DNS"))
     except ValueError as exc:
         sys.stderr.write(f"[searchit-research] {exc}\n")
         return 2
+    if dns_provider != "system" and not args.mock:
+        public_host.use_encrypted_dns(
+            dns_provider, log=lambda message: sys.stderr.write(f"[DNS] {message}\n"),
+        )
     if web_backend_origin == "--web-backend":
         config['_web_backend_override'] = args.web_backend
         config['_web_backend_origin'] = web_backend_origin
+    web_search_keyless.enable_hosted_search(
+        not args.mock
+        and str(config.get("SEARCHIT_RESEARCH_FREE_SEARCH") or "on").strip().lower() not in ("0", "false", "no", "off")
+    )
     if args.no_research_persistence:
         config["_no_research_persistence"] = True
     if args.perplexity_search_type is not None:
