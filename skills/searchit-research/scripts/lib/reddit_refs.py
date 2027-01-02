@@ -99,7 +99,8 @@ def approximate_day(post_id: Any) -> tuple[_Date, int] | None:
     """``(day, margin in days)`` for a post id, or ``None`` for an unusable one.
 
     The margin grows with the distance from the last known thread. An id older
-    than the first one gets that first day, which is as old as it can be read.
+    than the first one gets that first day: enough to rule a thread out of a
+    window, not a day to show. :func:`predates_known_ids` tells them apart.
     """
     bare = normalize_post_id(post_id)
     if bare is None:
@@ -114,6 +115,12 @@ def approximate_day(post_id: Any) -> tuple[_Date, int] | None:
         return _Date.fromordinal(ordinal), 4 + max(0, ordinal - _ID_POINTS[-1][1]) // 10
     except (OverflowError, ValueError):
         return None
+
+
+def predates_known_ids(post_id: Any) -> bool:
+    """Whether ``post_id`` is older than any thread the estimate rests on."""
+    bare = normalize_post_id(post_id)
+    return bare is not None and int(bare, 36) < _ID_POINTS[0][0]
 
 
 def normalize_subreddit(value: Any, *, allow_all: bool = False) -> str | None:

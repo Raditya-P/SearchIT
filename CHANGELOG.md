@@ -11,6 +11,13 @@ This project uses [towncrier](https://towncrier.readthedocs.io/). Upcoming notes
 
 <!-- towncrier release notes start -->
 
+## [5.2.1] - 2027-01-02
+
+### Fixed
+
+- An undated Reddit thread from before 2023 no longer gets an estimated date.
+
+
 ## [5.2.0] - 2027-01-02
 
 ### Added

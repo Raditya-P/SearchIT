@@ -350,3 +350,13 @@ def _no_ambient_agent_host(monkeypatch):
     ):
         monkeypatch.delenv(name, raising=False)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _no_hosted_search(monkeypatch):
+    """The command line switches the free hosted search on for its process. A
+    test that runs it in-process must not leave that on, or reach the service."""
+    from lib import web_search_keyless
+
+    monkeypatch.setattr(web_search_keyless, "_hosted_enabled", False)
+    monkeypatch.setattr(web_search_keyless, "enable_hosted_search", lambda enabled: None)

@@ -26,9 +26,8 @@ def ladder(monkeypatch):
     for rung in ("_brave_rung", "_ddg_rung", "_startpage_rung"):
         monkeypatch.setattr(keyless, rung, lambda *args, **kwargs: ([], keyless.THROTTLED))
     keyless.reset_rung_health()
-    keyless.enable_hosted_search(True)
+    monkeypatch.setattr(keyless, "_hosted_enabled", True)
     yield calls, state
-    keyless.enable_hosted_search(False)
     keyless.reset_rung_health()
 
 
@@ -52,7 +51,7 @@ def test_it_stays_out_when_an_engine_served_or_it_is_off(ladder, monkeypatch):
     monkeypatch.setattr(keyless, "_ddg_rung", lambda *args, **kwargs: ([row()], keyless.OK))
     keyless.keyless_search("uv", WINDOW, {})
     monkeypatch.setattr(keyless, "_ddg_rung", lambda *args, **kwargs: ([], keyless.THROTTLED))
-    keyless.enable_hosted_search(False)
+    monkeypatch.setattr(keyless, "_hosted_enabled", False)
     assert keyless.keyless_search("uv", WINDOW, {})[0] == []
     assert calls == []
 
@@ -153,3 +152,31 @@ def test_an_estimate_stays_inside_the_window():
     dated = {"date": "2026-12-20", "metadata": {"post_id": "1yy76o1"}}
     reddit_hydrate._estimate_date(dated, *WINDOW)
     assert dated == {"date": "2026-12-20", "metadata": {"post_id": "1yy76o1"}}
+
+
+def test_a_thread_older_than_the_reference_ids_gets_no_invented_date():
+    item = {"date": None, "metadata": {"post_id": "huge01"}}
+    reddit_hydrate._estimate_date(item, None, None)
+    assert item["date"] is None and "date_confidence" not in item
+    assert reddit_hydrate.in_window(item, *WINDOW) is False
+
+
+@pytest.mark.parametrize(("setting", "expected"), [(None, True), ("on", True), ("off", False), ("0", False)])
+def test_the_command_line_turns_it_on_unless_the_setting_says_no(monkeypatch, setting, expected):
+    import searchit_research
+
+    class Reached(Exception):
+        pass
+
+    def record(enabled):
+        seen.append(enabled)
+        raise Reached
+
+    seen = []
+    monkeypatch.setattr(keyless, "enable_hosted_search", record)
+    if setting is not None:
+        monkeypatch.setenv("SEARCHIT_RESEARCH_FREE_SEARCH", setting)
+    monkeypatch.setattr("sys.argv", ["searchit_research.py", "passkeys", "--emit=compact"])
+    with pytest.raises(Reached):
+        searchit_research.main()
+    assert seen == [expected]

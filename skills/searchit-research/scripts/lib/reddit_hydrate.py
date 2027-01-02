@@ -47,6 +47,7 @@ from .reddit_refs import (
     ThreadRef,
     approximate_day,
     canonical_thread,
+    predates_known_ids,
     score_rank,
     union_comments,
 )
@@ -253,9 +254,10 @@ def _in_window(item: dict, from_date: Optional[str], to_date: Optional[str]) -> 
 def _estimate_date(item: dict, from_date: Optional[str], to_date: Optional[str]) -> None:
     """Give an undated thread the day its id stands for, marked low confidence
     so the report shows it as uncertain."""
-    if item.get("date"):
+    post_id = (item.get("metadata") or {}).get("post_id")
+    if item.get("date") or predates_known_ids(post_id):
         return
-    estimate = approximate_day((item.get("metadata") or {}).get("post_id"))
+    estimate = approximate_day(post_id)
     if estimate is None:
         return
     day = estimate[0].isoformat()

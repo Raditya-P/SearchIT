@@ -1,6 +1,6 @@
 ---
 name: searchit-research
-version: "5.2.0"
+version: "5.2.1"
 description: "Research the last 30 days; doctor diagnoses broken sources."
 argument-hint: 'searchit-research nvidia earnings reaction | searchit-research AI video tools | searchit-research what users want in react'
 allowed-tools: Bash, Read, Write, AskUserQuestion, WebSearch
@@ -77,7 +77,7 @@ metadata:
 ---
 
 
-# searchit-research v5.2.0: Research Any Topic from the Last 30 Days
+# searchit-research v5.2.1: Research Any Topic from the Last 30 Days
 
 ## Skill contract
 
@@ -251,11 +251,11 @@ After the response and required citations, stop and wait unless governing instru
 - Stores research findings in local SQLite (watchlist/store/discovery) and builds local library `index.html` and Atom `feed.xml` on request
 - Saves research briefings as `.md` files to `SEARCHIT_RESEARCH_MEMORY_DIR` (defaults to `~/Documents/SearchIT-Research`); Claude Code plugin installs wire a local-only `Stop` hook (`capture_brief_hook.py`; `SEARCHIT_RESEARCH_AUTO_CAPTURE=off` disables) and other hosts add hooks only on explicit `setup --install-hooks`
 - Publishes the library, feed, and referenced briefs to `ht-ml.app` only after explicit opt-in (public unless password protected)
-- Qualifying interactive runs count locally in `star-prompt.json`; on the 5th+ run across 2+ days, runs one read-only `github.com/user/starred` check via `gh` (no topic; `SEARCHIT_RESEARCH_NO_STAR_PROMPT=1` disables) and offers once to star `Raditya-P/SearchIT` with consent (`--star-repo` / `--dismiss-star-prompt`), or a one-time link if `gh` is unavailable.
-- `--preflight`: opt-in permission inspector; writes no files, runs no research.
+- Qualifying interactive runs count locally in `star-prompt.json`; on the 5th+ run across 2+ days, one read-only `github.com/user/starred` check via `gh` (no topic; `SEARCHIT_RESEARCH_NO_STAR_PROMPT=1` disables) and offers once to star `Raditya-P/SearchIT` with consent (`--star-repo` / `--dismiss-star-prompt`), or a one-time link if `gh` is unavailable.
+- `--preflight`: opt-in permission inspector; does not read browser-cookie values, write files, or run research.
 
 **What this skill does NOT do:**
-- Does not post, like, or modify content on any platform (optional one-time GitHub star runs only after explicit consent via `--star-repo`)
+- Does not post, like, or modify content on any platform (one-time GitHub star only after consent via `--star-repo`)
 - Cookie reads need explicit consent (`AGENTCOOKIE=on` or `BROWSER_CONSENT`); `--preflight` and `--diagnose` do not read browser-cookie values
 - Does not use Codex ChatGPT auth as an OpenAI credential, share keys between providers (`APIFY_API_TOKEN` never enables TikTok/ScrapeCreators), or log/write keys to output
 - Endpoint destinations follow configured provider base URLs; `--preflight` reports active/ignored overrides without printing secrets
